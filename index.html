@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Galaxy Math Odyssey | SMAN 4 Karimun</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { --primary: #3b82f6; --accent: #ff4d4d; --space-dark: #050510; }
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: var(--space-dark);
+            overflow: hidden; margin: 0;
+            user-select: none; touch-action: none; color: white;
+        }
+        .orbitron { font-family: 'Orbitron', sans-serif; }
+        
+        /* Efek Kartu Kaca */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Animasi Kedap Kedip & Glow */
+        @keyframes glowBlink {
+            0%, 100% { opacity: 1; filter: drop-shadow(0 0 10px var(--primary)); }
+            50% { opacity: 0.7; filter: drop-shadow(0 0 20px #60a5fa); }
+        }
+
+        .animate-glow {
+            animation: glowBlink 2s infinite ease-in-out;
+        }
+
+        .btn-galaxy {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            box-shadow: 0 4px 0 #1e3a8a, 0 10px 20px rgba(29, 78, 216, 0.3);
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            color: white; font-weight: 700; text-transform: uppercase;
+            border-radius: 12px; cursor: pointer;
+        }
+        .btn-galaxy:active { transform: translateY(3px) scale(0.98); }
+
+        .hud-item {
+            background: rgba(0, 0, 0, 0.7);
+            border-left: 4px solid var(--primary);
+            padding: 8px 15px; border-radius: 8px;
+            backdrop-filter: blur(5px);
+        }
+
+        #laser-btn {
+            position: absolute; bottom: 40px; left: 30px;
+            width: 85px; height: 85px;
+            background: radial-gradient(circle, #ff4d4d 0%, #991b1b 100%);
+            border: 4px solid rgba(255,255,255,0.2);
+            border-radius: 50%; display: none;
+            justify-content: center; align-items: center;
+            font-weight: 900; z-index: 100; cursor: pointer;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+        }
+
+        #jump-indicator {
+            position: absolute; bottom: 40px; right: 30px;
+            background: rgba(0,0,0,0.4);
+            border: 2px solid var(--primary);
+            border-radius: 50%; width: 75px; height: 75px;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 50;
+        }
+
+        #starfield { position: fixed; inset: 0; z-index: -1; }
+    </style>
+</head>
+<body>
+
+    <canvas id="starfield"></canvas>
+
+    <!-- HUD -->
+    <div id="game-hud" class="fixed top-6 left-6 flex flex-col gap-3 z-50 opacity-0 transition-opacity duration-500">
+        <div class="hud-item">
+            <p class="text-[10px] text-blue-400 font-bold uppercase tracking-widest">Score</p>
+            <p class="text-2xl font-black orbitron" id="score">0000</p>
+        </div>
+        <div class="hud-item border-yellow-500">
+            <p class="text-[10px] text-yellow-500 font-bold uppercase tracking-widest">Misi Level <span id="level-label">1</span></p>
+            <p class="text-xs font-bold" id="progress-text">0 / 10 Data Terkumpul</p>
+        </div>
+        <div id="lives-display" class="text-xl mt-1">❤️❤️❤️</div>
+    </div>
+
+    <!-- Indikator Lompatan -->
+    <div id="jump-indicator" class="opacity-0 transition-opacity duration-500">
+        <span class="text-[10px] font-bold text-blue-300 uppercase">Energy</span>
+        <span id="jump-count" class="text-2xl font-black orbitron">0</span>
+    </div>
+
+    <!-- Tombol Laser -->
+    <div id="laser-btn" class="orbitron" onpointerdown="player.shoot(event)">FIRE</div>
+
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Menu Utama -->
+    <div id="start-menu" class="fixed inset-0 flex items-center justify-center bg-[#050510]/95 z-[2000] p-4 overflow-y-auto">
+        <div class="glass-card p-8 my-auto text-center max-w-md w-full border-t-4 border-blue-500">
+            <!-- Logo SMAN 4 Karimun dengan animasi glow blink -->
+            <img src="https://lh3.googleusercontent.com/d/1MPM0oMwppKCA-ERFL4DRfHqyfmfM_AOy" onerror="this.src='https://via.placeholder.com/100/1e293b/ffffff?text=🚀'" class="w-24 h-24 mx-auto mb-4 rounded-full border-2 border-blue-400/30 shadow-xl animate-glow">
+            
+            <h1 class="orbitron text-4xl font-black mb-0 tracking-tighter text-white animate-glow">MATH BLOX</h1>
+            <!-- Arti dari Odyssey -->
+            <p class="text-[11px] text-blue-400 font-medium italic mb-1 animate-glow">(Perjalanan Epik Menuju Kecerdasan)</p>
+            <p class="text-blue-300 text-[9px] tracking-[0.3em] font-bold mb-4 opacity-80 uppercase">SMAN 4 KARIMUN ODYSSEY</p>
+            
+            <!-- Gambaran Kelebihan Game -->
+            <div class="mb-6 space-y-2 bg-blue-900/20 p-4 rounded-xl border border-blue-500/20">
+                <p class="text-xs text-blue-100 italic leading-relaxed">
+                    "Tingkatkan kemampuan matematika melalui simulasi luar angkasa yang menantang dan penuh aksi!"
+                </p>
+                <div class="flex justify-center gap-4 text-[10px] font-bold text-blue-400 uppercase tracking-tighter pt-2">
+                    <span>🚀 Eksplorasi</span>
+                    <span>🧠 Asah Otak</span>
+                    <span>💥 Aksi Laser</span>
+                </div>
+            </div>
+            
+            <div class="grid gap-3 mb-6 text-left">
+                <button onclick="prepareGame(1)" class="btn-galaxy p-4 flex justify-between items-center">
+                    <span class="font-bold">Level 1: Orbit Dasar</span>
+                    <span class="text-[9px] bg-blue-900/50 px-2 py-1 rounded">START</span>
+                </button>
+                <button onclick="prepareGame(2)" class="btn-galaxy p-4 flex justify-between items-center">
+                    <span class="font-bold">Level 2: Asteroid Blox</span>
+                    <span class="text-[9px] bg-red-900/50 px-2 py-1 rounded">HARD</span>
+                </button>
+                <button onclick="prepareGame(3)" class="btn-galaxy p-4 flex justify-between items-center bg-gradient-to-r from-purple-600 to-blue-600">
+                    <span class="font-bold">Level 3: Galaxy Storm</span>
+                    <span class="text-[9px] bg-black/40 px-2 py-1 rounded">MASTER</span>
+                </button>
+            </div>
+            
+            <div class="space-y-1">
+                <p class="text-[9px] text-slate-500 uppercase tracking-widest font-bold">EPI ULAN SARI_SMAN4 KARIMUN</p>
+                <!-- Keterangan Usia -->
+                <p class="text-[8px] text-blue-500/60 font-bold uppercase">Cocok Untuk Usia: 15-18 Tahun (Fase E & F)</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Guide Screen -->
+    <div id="guide-screen" class="fixed inset-0 flex items-center justify-center bg-black/98 z-[2100] p-4 hidden">
+        <div class="glass-card p-8 text-center max-w-sm w-full border-t-4 border-yellow-500">
+            <h2 class="orbitron text-xl font-black text-yellow-500 mb-6 tracking-widest">MISSION BRIEFING</h2>
+            <div class="text-left space-y-4 mb-8 text-sm md:text-base">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded bg-blue-500/20 flex items-center justify-center text-blue-400 font-bold">1</div>
+                    <p><b>Tap/Klik/Spasi</b> untuk lompat.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded bg-yellow-500/20 flex items-center justify-center text-yellow-400 font-bold">2</div>
+                    <p>Ambil kotak <b>"?"</b> untuk energi.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded bg-red-500/20 flex items-center justify-center text-red-400 font-bold">3</div>
+                    <p>Kumpulkan <b>10 data</b> level ini.</p>
+                </div>
+            </div>
+            <button onclick="startGame()" class="btn-galaxy w-full py-4 text-lg">LUNCURKAN ROKET</button>
+        </div>
+    </div>
+
+    <!-- Math Modal -->
+    <div id="math-modal" class="hidden fixed inset-0 flex items-center justify-center z-[2500] px-4 bg-black/80 backdrop-blur-sm">
+        <div class="glass-card p-8 border-2 border-blue-500 w-full max-w-xs text-center">
+            <p class="orbitron text-blue-400 text-[10px] mb-4 tracking-widest">DEKODE SINYAL</p>
+            <div id="question" class="text-5xl font-black mb-10 orbitron">---</div>
+            <div id="options" class="grid grid-cols-2 gap-4"></div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const starCanvas = document.getElementById('starfield');
+        const starCtx = starCanvas.getContext('2d');
+        
+        let gameActive = false, score = 0, level = 1, lives = 3, jumps = 0, count = 0, speed = 5;
+        let objects = [], bullets = [], selectedLvl = 1, animationId;
+
+        // --- SISTEM AUDIO ---
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSound(freq, type, dur, vol = 0.1) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + dur);
+        }
+
+        function playBackgroundMusic() {
+            if (!gameActive || !audioCtx) return;
+            playSound(110, 'sine', 2, 0.02);
+            playSound(164, 'sine', 2, 0.01);
+            setTimeout(playBackgroundMusic, 1500);
+        }
+
+        // --- VISUAL BINTANG ---
+        function drawStars() {
+            starCanvas.width = window.innerWidth;
+            starCanvas.height = window.innerHeight;
+            starCtx.fillStyle = '#050510';
+            starCtx.fillRect(0,0,starCanvas.width, starCanvas.height);
+            for(let i=0; i<150; i++) {
+                starCtx.fillStyle = `rgba(255,255,255,${Math.random()})`;
+                starCtx.beginPath();
+                starCtx.arc(Math.random()*starCanvas.width, Math.random()*starCanvas.height, Math.random()*1.5, 0, Math.PI*2);
+                starCtx.fill();
+            }
+        }
+        window.addEventListener('resize', drawStars);
+        drawStars();
+
+        const player = {
+            x: 70, y: 0, w: 35, h: 45, dy: 0, jumpForce: 13, gravity: 0.65, inv: 0,
+            draw() {
+                ctx.save();
+                if (this.inv > 0 && Math.floor(Date.now()/100)%2) ctx.globalAlpha = 0.3;
+                if(this.dy < 0) {
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.fillRect(this.x + 10, this.y + 35, 15, 15);
+                }
+                ctx.fillStyle = '#3b82f6';
+                ctx.fillRect(this.x + 5, this.y + 10, 25, 30);
+                ctx.fillStyle = '#ffdbac';
+                ctx.fillRect(this.x + 10, this.y, 15, 15);
+                ctx.restore();
+            },
+            update() {
+                this.dy += this.gravity;
+                this.y += this.dy;
+                const ground = canvas.height - 110;
+                if (this.y + this.h > ground) { this.y = ground - this.h; this.dy = 0; this.grounded = true; }
+                if (this.inv > 0) this.inv--;
+            },
+            jump() {
+                if (jumps > 0) {
+                    this.dy = -this.jumpForce;
+                    jumps--;
+                    document.getElementById('jump-count').innerText = jumps;
+                    playSound(400, 'sine', 0.2, 0.05);
+                }
+            },
+            shoot(e) {
+                if(e) { e.preventDefault(); e.stopPropagation(); }
+                if (!gameActive || level < 2) return;
+                bullets.push({ x: this.x + 35, y: this.y + 20, w: 20, h: 4, v: 15 });
+                playSound(800, 'square', 0.1, 0.02);
+            }
+        };
+
+        class Astro {
+            constructor(type) {
+                this.type = type; 
+                this.x = canvas.width + 100;
+                this.y = type === 'math' ? canvas.height - 280 : canvas.height - 155;
+                this.w = 40; this.h = 40;
+            }
+            update() { this.x -= speed; }
+            draw() {
+                ctx.fillStyle = this.type === 'math' ? '#3b82f6' : '#475569';
+                ctx.fillRect(this.x, this.y, this.w, this.h);
+                if(this.type === 'math') {
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 20px Orbitron';
+                    ctx.fillText('?', this.x + 13, this.y + 28);
+                }
+            }
+        }
+
+        function handleGlobalInput(e) {
+            if (!gameActive) return;
+            if (e.target.closest('button') || e.target.id === 'laser-btn' || e.target.closest('#math-modal')) return;
+            player.jump();
+        }
+
+        window.addEventListener('mousedown', handleGlobalInput);
+        window.addEventListener('touchstart', (e) => { 
+            if (gameActive) e.preventDefault(); 
+            handleGlobalInput(e); 
+        }, {passive: false});
+        window.addEventListener('keydown', (e) => { 
+            if(e.code==='Space') { e.preventDefault(); player.jump(); }
+        });
+
+        function prepareGame(lvl) {
+            initAudio();
+            selectedLvl = lvl;
+            document.getElementById('start-menu').classList.add('hidden');
+            document.getElementById('guide-screen').classList.remove('hidden');
+        }
+
+        function startGame() {
+            level = selectedLvl;
+            document.getElementById('guide-screen').classList.add('hidden');
+            document.getElementById('game-hud').classList.replace('opacity-0', 'opacity-100');
+            document.getElementById('jump-indicator').classList.replace('opacity-0', 'opacity-100');
+            document.getElementById('laser-btn').style.display = level >= 2 ? 'flex' : 'none';
+            
+            score = 0; lives = 3; count = 0; jumps = 2;
+            objects = []; bullets = []; speed = 5 + (level * 1.5);
+            
+            gameActive = true;
+            document.getElementById('jump-count').innerText = jumps;
+            updateHUD(); 
+            playBackgroundMusic();
+            animate();
+        }
+
+        function showMath() {
+            gameActive = false;
+            playSound(600, 'triangle', 0.3, 0.05);
+            let a = Math.floor(Math.random()*12)+1, b = Math.floor(Math.random()*12)+1, ans = a+b;
+            document.getElementById('question').innerText = `${a} + ${b}`;
+            const opt = document.getElementById('options'); opt.innerHTML = '';
+            [ans, ans+2, ans-1, ans+5].sort(()=>Math.random()-0.5).forEach(o => {
+                const b = document.createElement('button');
+                b.className = 'btn-galaxy p-4 text-xl'; b.innerText = o;
+                b.onclick = (e) => {
+                    e.stopPropagation();
+                    if(o === ans) { 
+                        playSound(1000, 'sine', 0.2, 0.1);
+                        score+=100; count++; jumps+=3; 
+                        if(count>=10) end(true); else resume(); 
+                    } else { 
+                        playSound(150, 'sawtooth', 0.3, 0.1);
+                        lives--; if(lives<=0) end(false); else { player.inv=60; resume(); } 
+                    }
+                };
+                opt.appendChild(b);
+            });
+            document.getElementById('math-modal').classList.remove('hidden');
+        }
+
+        function resume() { 
+            document.getElementById('math-modal').classList.add('hidden'); 
+            gameActive = true; updateHUD(); animate(); 
+            playBackgroundMusic();
+        }
+
+        function end(win) { 
+            gameActive = false; 
+            cancelAnimationFrame(animationId);
+            if(win) playSound(1200, 'sine', 1, 0.1);
+            else playSound(50, 'sawtooth', 0.5, 0.1);
+            
+            setTimeout(() => {
+                alert(win ? "MISI BERHASIL! Keamanan Galaksi Terjaga." : "MISI GAGAL! Roket Terlalu Banyak Kerusakan.");
+                location.reload();
+            }, 100);
+        }
+
+        function updateHUD() {
+            document.getElementById('score').innerText = score.toString().padStart(4, '0');
+            document.getElementById('progress-text').innerText = `${count} / 10 Data Terkumpul`;
+            document.getElementById('lives-display').innerText = "❤️".repeat(lives);
+            document.getElementById('level-label').innerText = level;
+        }
+
+        function animate() {
+            if(!gameActive) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, canvas.height-110, canvas.width, 110);
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(0, canvas.height-110); ctx.lineTo(canvas.width, canvas.height-110); ctx.stroke();
+            
+            player.update(); player.draw();
+
+            if(Math.random() < 0.02) objects.push(new Astro(Math.random() < 0.3 ? 'math' : 'rock'));
+
+            bullets.forEach((b, i) => {
+                b.x += b.v; ctx.fillStyle='#ff4d4d'; ctx.fillRect(b.x, b.y, b.w, b.h);
+                objects.forEach((o, oi) => {
+                    if(o.type==='rock' && b.x<o.x+o.w && b.x+b.w>o.x && b.y<o.y+o.h && b.y+b.h>o.y) {
+                        objects.splice(oi,1); bullets.splice(i,1); score+=20; updateHUD();
+                        playSound(200, 'square', 0.05, 0.02);
+                    }
+                });
+            });
+
+            objects.forEach((o, i) => {
+                o.update(); o.draw();
+                if(player.x < o.x+o.w && player.x+player.w > o.x && player.y < o.y+o.h && player.y+player.h > o.y) {
+                    if(o.type==='math') { objects.splice(i,1); showMath(); }
+                    else if(player.inv<=0) { 
+                        lives--; player.inv=60; updateHUD(); 
+                        playSound(100, 'sawtooth', 0.2, 0.1);
+                        if(lives<=0) end(false); 
+                    }
+                }
+                if(o.x < -100) objects.splice(i,1);
+            });
+            animationId = requestAnimationFrame(animate);
+        }
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            drawStars();
+        }
+        window.addEventListener('resize', resize);
+        resize();
+    </script>
+</body>
+</html>
